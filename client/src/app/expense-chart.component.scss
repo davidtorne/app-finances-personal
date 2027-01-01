@@ -330,6 +330,81 @@ td:first-child {
   text-align: left;
 }
 
+.month-row {
+  cursor: pointer;
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &::before {
+      content: '▸';
+      display: inline-block;
+      width: 16px;
+      color: #2563eb;
+    }
+
+    &[aria-expanded='true'] {
+      font-weight: 700;
+
+      &::before {
+        content: '▾';
+      }
+    }
+  }
+}
+
+.month-detail {
+  td {
+    padding: 4px 12px 12px 20px;
+    background: #f8fafc;
+  }
+
+  p {
+    margin: 8px 0;
+    color: #64748b;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    padding: 8px 0;
+
+    + li {
+      border-top: 1px solid #e2e8f0;
+    }
+  }
+
+  div {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    overflow-wrap: anywhere;
+  }
+
+  time,
+  small {
+    color: #64748b;
+  }
+}
+
 .empty {
   padding: 48px 0;
   color: #64748b;

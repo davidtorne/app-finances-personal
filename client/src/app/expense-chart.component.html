@@ -125,11 +125,41 @@
         </thead>
         <tbody>
           @for (item of data(); track item.month) {
-            <tr>
-              <td>{{ longMonth(item.month) }}{{ $last ? ' (en curs)' : '' }}</td>
+            <tr class="month-row" (click)="toggleMonth(item.month)">
+              <td>
+                <button type="button" [attr.aria-expanded]="expandedMonth() === item.month">
+                  {{ longMonth(item.month) }}{{ $last ? ' (en curs)' : '' }}
+                </button>
+              </td>
               <td>{{ item.transactionCount }}</td>
               <td>{{ formatCurrency(item.amount) }}</td>
             </tr>
+            @if (expandedMonth() === item.month) {
+              <tr class="month-detail">
+                <td colspan="3">
+                  @if (transactionsFailed()) {
+                    <p role="alert">No s’han pogut carregar els moviments.</p>
+                  } @else if (transactions(); as movements) {
+                    <ul>
+                      @for (movement of movements; track movement.id) {
+                        <li>
+                          <time [attr.datetime]="movement.date">{{ shortDate(movement.date) }}</time>
+                          <div>
+                            <strong>{{ movement.description }}</strong>
+                            <small>{{ tagNames(movement) }}</small>
+                          </div>
+                          <span>{{ formatCurrency(movement.amount) }}</span>
+                        </li>
+                      } @empty {
+                        <li>No hi ha moviments aquest mes.</li>
+                      }
+                    </ul>
+                  } @else {
+                    <p>Carregant moviments...</p>
+                  }
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

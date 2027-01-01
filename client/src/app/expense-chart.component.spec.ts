@@ -49,4 +49,37 @@ describe('ExpenseChartComponent', () => {
     expect(request.request.params.get('months')).toBe('24');
     expect(request.request.params.getAll('tagIds')).toEqual(['3', '8']);
   });
+
+  it('expands a table row with the expenses of that month and collapses it again', () => {
+    const { fixture, component, http } = setup();
+    component.typeId.set(3);
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.url === url && request.params.has('tagIds'))
+      .flush([month('2028-02-01', 100), month('2028-03-01', 10)]);
+    fixture.detectChanges();
+
+    const row = () => fixture.nativeElement.querySelector('.month-row');
+    const detail = () => fixture.nativeElement.querySelector('.month-detail');
+    row().querySelector('button').click();
+    fixture.detectChanges();
+
+    const request = http.expectOne((item) => item.url === '/api/transactions/');
+    expect(request.request.params.get('from')).toBe('2028-02-01');
+    expect(request.request.params.get('to')).toBe('2028-02-29');
+    expect(request.request.params.getAll('tagIds')).toEqual(['3']);
+    const movement = { amount: 100, date: '2028-02-05', tags: [] };
+    request.flush([
+      { ...movement, id: 1, type: 'expense', description: 'Supermercat' },
+      { ...movement, id: 2, type: 'income', description: 'Devolució' },
+    ]);
+    fixture.detectChanges();
+
+    expect(detail().textContent).toContain('Supermercat');
+    expect(detail().textContent).not.toContain('Devolució');
+
+    row().click();
+    fixture.detectChanges();
+    expect(detail()).toBeNull();
+  });
 });

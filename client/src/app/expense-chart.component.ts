@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FinanceApiService } from './finance-api.service';
-import { MonthlyExpense, Tag, TagGroup } from './finance.models';
+import { FinanceTransaction, MonthlyExpense, Tag, TagGroup } from './finance.models';
 
 @Component({
   selector: 'app-expense-chart',
@@ -21,6 +21,14 @@ export class ExpenseChartComponent {
   protected readonly data = signal<MonthlyExpense[]>([]);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
+
+  protected readonly expandedMonth = signal<string | null>(null);
+  protected readonly transactions = signal<FinanceTransaction[] | null>(null);
+  protected readonly transactionsFailed = signal(false);
+
+  private readonly tagIds = computed(() =>
+    [this.typeId(), this.subtypeId(), this.providerId()].filter((id) => id > 0),
+  );
 
   protected readonly typeTags = computed(() => this.tagsOf('tipus'));
   protected readonly subtypeTags = computed(() => this.tagsOf('subtipus'));
@@ -72,7 +80,7 @@ export class ExpenseChartComponent {
 
   constructor() {
     effect((onCleanup) => {
-      const tagIds = [this.typeId(), this.subtypeId(), this.providerId()].filter((id) => id > 0);
+      const tagIds = this.tagIds();
       const months = this.months();
 
       this.loading.set(true);
@@ -90,6 +98,38 @@ export class ExpenseChartComponent {
       });
       onCleanup(() => subscription.unsubscribe());
     });
+
+    effect((onCleanup) => {
+      const month = this.expandedMonth();
+      const tagIds = this.tagIds();
+
+      this.transactions.set(null);
+      this.transactionsFailed.set(false);
+      if (!month) {
+        return;
+      }
+
+      const subscription = this.api
+        .getTransactions(month, this.lastDayOfMonth(month), tagIds)
+        .subscribe({
+          next: (items) =>
+            this.transactions.set(items.filter((item) => item.type === 'expense')),
+          error: () => this.transactionsFailed.set(true),
+        });
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
+  protected toggleMonth(month: string): void {
+    this.expandedMonth.update((current) => (current === month ? null : month));
+  }
+
+  protected tagNames(transaction: FinanceTransaction): string {
+    return transaction.tags.map((tag) => tag.name).join(' · ');
+  }
+
+  protected shortDate(date: string): string {
+    return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
   }
 
   protected clearFilters(): void {
@@ -123,6 +163,11 @@ export class ExpenseChartComponent {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     }).format(value);
+  }
+
+  private lastDayOfMonth(month: string): string {
+    const [year, monthNumber] = month.split('-').map(Number);
+    return new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
   }
 
   private formatMonth(month: string, options: Intl.DateTimeFormatOptions): string {
