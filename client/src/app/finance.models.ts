@@ -183,6 +183,7 @@ export interface SavingsAccount {
   id: number;
   name: string;
   color: string;
+  previousBalance: number;
   balance: number;
   totalDeposits: number;
   totalWithdrawals: number;

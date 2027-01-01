@@ -155,6 +155,7 @@ public sealed record SavingsAccountDto(
     int Id,
     string Name,
     string Color,
+    decimal PreviousBalance,
     decimal Balance,
     decimal TotalDeposits,
     decimal TotalWithdrawals);

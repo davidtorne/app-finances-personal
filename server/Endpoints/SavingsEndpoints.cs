@@ -192,13 +192,30 @@ public static class SavingsEndpoints
         var deposits = manualDeposits + autoDeposits;
         var withdrawals = manualWithdrawals + autoWithdrawals;
 
+        var previousBalance = year is > 0
+            ? CalculatePreviousBalance(account, linkedTransactions, year.Value)
+            : 0m;
+
         return new SavingsAccountDto(
             account.Id,
             account.Name,
             account.Color,
-            deposits - withdrawals,
+            previousBalance,
+            previousBalance + deposits - withdrawals,
             deposits,
             withdrawals);
+    }
+
+    private static decimal CalculatePreviousBalance(SavingsAccount account, IReadOnlyCollection<FinanceTransaction> linkedTransactions, int year)
+    {
+        var manualBalance = account.Movements
+            .Where(item => item.Date.Year < year)
+            .Sum(item => item.Type == SavingsMovementType.Deposit ? item.Amount : -item.Amount);
+        var linkedBalance = linkedTransactions
+            .Where(item => item.Date.Year < year && LinkedSavingsAccountIds(item).Contains(account.Id))
+            .Sum(item => item.Type == TransactionType.Expense ? item.Amount : -item.Amount);
+
+        return manualBalance + linkedBalance;
     }
 
     private static SavingsMovementDto MapSavingsMovement(SavingsMovement movement, string source) =>

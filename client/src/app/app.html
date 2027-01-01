@@ -1283,6 +1283,7 @@
           >
             {{ formatCurrency(account.balance) }}
           </strong>
+          <small>Acumulat d'anys anteriors: {{ formatCurrency(account.previousBalance) }}</small>
           <small>
             {{ savingsYear }}: aportat {{ formatCurrency(account.totalDeposits) }} · retirat {{ formatCurrency(account.totalWithdrawals) }}
           </small>
@@ -1291,7 +1292,7 @@
       <article class="summary-card balance">
         <span>Total estalviat</span>
         <strong>{{ formatCurrency(savingsTotalBalance) }}</strong>
-        <small>Suma de tots els comptes l'any {{ savingsYear }}</small>
+        <small>Acumulat de tots els comptes fins a l'any {{ savingsYear }}</small>
       </article>
     </section>
 
@@ -1439,7 +1440,7 @@
                 <div class="movement-main">
                   <strong>{{ account.name }}</strong>
                   <span>
-                    Aportat {{ formatCurrency(account.totalDeposits) }} · Retirat {{ formatCurrency(account.totalWithdrawals) }}
+                    {{ savingsYear }}: Aportat {{ formatCurrency(account.totalDeposits) }} · Retirat {{ formatCurrency(account.totalWithdrawals) }}
                   </span>
                 </div>
                 <strong
