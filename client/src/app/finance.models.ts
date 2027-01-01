@@ -53,6 +53,12 @@ export interface FinanceSummary {
   tagTotals: TagTotal[];
 }
 
+export interface MonthlyExpense {
+  month: string;
+  amount: number;
+  transactionCount: number;
+}
+
 export interface WeeklyForecastWeek {
   weekNumber: number;
   from: string;

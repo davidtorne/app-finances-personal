@@ -57,6 +57,11 @@ public sealed record SummaryDto(
     decimal Balance,
     IReadOnlyCollection<TagTotalDto> TagTotals);
 
+public sealed record MonthlyExpenseDto(
+    DateOnly Month,
+    decimal Amount,
+    int TransactionCount);
+
 public sealed record WeeklyForecastWeekDto(
     int WeekNumber,
     DateOnly From,

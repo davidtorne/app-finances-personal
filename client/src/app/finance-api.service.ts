@@ -14,6 +14,7 @@ import {
   FinanceSummary,
   FinanceTransaction,
   FixedExpense,
+  MonthlyExpense,
   MonthlyFixedExpense,
   SaveFixedExpenseForecastWeek,
   SaveTagSavingsLink,
@@ -83,6 +84,18 @@ export class FinanceApiService {
     return this.http.get<FinanceSummary>(`${this.baseUrl}/summary`, {
       params,
     });
+  }
+
+  getMonthlyExpenses(months: number, tagIds: number[] = []) {
+    let params = new HttpParams().set('months', months);
+    tagIds.forEach((tagId) => {
+      params = params.append('tagIds', String(tagId));
+    });
+
+    return this.http.get<MonthlyExpense[]>(
+      `${this.baseUrl}/summary/monthly-expenses`,
+      { params },
+    );
   }
 
   getWeeklyForecast(anchor: string) {

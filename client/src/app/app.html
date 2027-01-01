@@ -133,6 +133,13 @@
     >
       Estalvi i inversió
     </button>
+    <button
+      type="button"
+      [class.active]="activeSection === 'charts'"
+      (click)="showSection('charts')"
+    >
+      Gràfics
+    </button>
   </nav>
 
   @if (activeSection === 'consultation') {
@@ -1236,6 +1243,8 @@
         </div>
       </section>
     }
+  } @else if (activeSection === 'charts') {
+    <app-expense-chart [tagGroups]="tagGroups()" />
   } @else if (activeSection === 'savings') {
     <section class="panel weekly-forecast-toolbar">
       <div>

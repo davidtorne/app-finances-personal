@@ -1,0 +1,52 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ExpenseChartComponent } from './expense-chart.component';
+
+describe('ExpenseChartComponent', () => {
+  const url = '/api/summary/monthly-expenses';
+  const month = (value: string, amount: number) => ({ month: value, amount, transactionCount: 1 });
+
+  function setup() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [ExpenseChartComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(ExpenseChartComponent);
+    fixture.detectChanges();
+    return {
+      fixture,
+      component: fixture.componentInstance as any,
+      http: TestBed.inject(HttpTestingController),
+    };
+  }
+
+  it('draws one bar per month and leaves the current month out of the average', () => {
+    const { fixture, component, http } = setup();
+    http
+      .expectOne((request) => request.url === url && request.params.get('months') === '12')
+      .flush([month('2026-10-01', 100), month('2026-11-01', 300), month('2026-12-01', 10)]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.bar').length).toBe(3);
+    expect(component.total()).toBe(410);
+    expect(component.average()).toBe(200);
+    expect(component.ticks().at(-1)).toBeGreaterThanOrEqual(300);
+  });
+
+  it('requests the selected months and tags and drops the outdated request', () => {
+    const { fixture, component, http } = setup();
+    const outdated = http.expectOne((request) => request.url === url);
+
+    component.months.set(24);
+    component.typeId.set(3);
+    component.providerId.set(8);
+    fixture.detectChanges();
+
+    expect(outdated.cancelled).toBe(true);
+    const request = http.expectOne((item) => item.url === url);
+    expect(request.request.params.get('months')).toBe('24');
+    expect(request.request.params.getAll('tagIds')).toEqual(['3', '8']);
+  });
+});

@@ -1,0 +1,142 @@
+<section class="panel filters" aria-label="Filtres del gràfic">
+  <div class="segmented" role="group" aria-label="Període">
+    @for (option of monthOptions; track option) {
+      <button
+        type="button"
+        [class.active]="months() === option"
+        [attr.aria-pressed]="months() === option"
+        (click)="months.set(option)"
+      >
+        {{ option }} mesos
+      </button>
+    }
+  </div>
+  <label>
+    <span>Tipus</span>
+    <select [(ngModel)]="typeId">
+      <option [ngValue]="0">Tots els tipus</option>
+      @for (tag of typeTags(); track tag.id) {
+        <option [ngValue]="tag.id">{{ tag.name }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    <span>Subtipus</span>
+    <select [(ngModel)]="subtypeId">
+      <option [ngValue]="0">Tots els subtipus</option>
+      @for (tag of subtypeTags(); track tag.id) {
+        <option [ngValue]="tag.id">{{ tag.name }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    <span>Proveïdor</span>
+    <select [(ngModel)]="providerId">
+      <option [ngValue]="0">Tots els proveïdors</option>
+      @for (tag of providerTags(); track tag.id) {
+        <option [ngValue]="tag.id">{{ tag.name }}</option>
+      }
+    </select>
+  </label>
+  @if (typeId() || subtypeId() || providerId()) {
+    <button type="button" class="clear" (click)="clearFilters()">Netejar filtres</button>
+  }
+</section>
+
+<section class="panel" [class.loading]="loading()" [attr.aria-busy]="loading()">
+  <p class="eyebrow">Despesa mensual</p>
+  <h2>{{ selectionLabel() }}</h2>
+
+  @if (failed()) {
+    <div class="empty" role="alert">No s’ha pogut carregar l’històric de despeses.</div>
+  } @else if (highest(); as highestMonth) {
+    <dl class="stats">
+      <div>
+        <dt>Total</dt>
+        <dd>{{ formatCurrency(total()) }}</dd>
+        <small>Últims {{ data().length }} mesos, inclòs l’actual</small>
+      </div>
+      <div>
+        <dt>Mitjana mensual</dt>
+        <dd>{{ formatCurrency(average()) }}</dd>
+        <small>Sense comptar el mes en curs</small>
+      </div>
+      <div>
+        <dt>Mes més alt</dt>
+        <dd>{{ formatCurrency(highestMonth.amount) }}</dd>
+        <small>{{ longMonth(highestMonth.month) }}</small>
+      </div>
+    </dl>
+
+    <div class="chart" [class.dense]="data().length > 12">
+      <div class="plot">
+        @for (tick of ticks(); track tick) {
+          <div class="tick" [style.bottom.%]="percentage(tick)">
+            <span>{{ formatCurrency(tick, 0) }}</span>
+          </div>
+        }
+        <div class="columns">
+          @for (item of data(); track item.month; let index = $index, last = $last, count = $count) {
+            <div
+              class="column"
+              tabindex="0"
+              role="img"
+              [class.highest]="item === highestMonth"
+              [class.near-start]="index < count / 4"
+              [class.near-end]="index >= (count * 3) / 4"
+              [attr.aria-label]="longMonth(item.month) + ': ' + formatCurrency(item.amount)"
+            >
+              <div class="bar" [style.height.%]="percentage(item.amount)">
+                @if (item.amount) {
+                  <span class="value">{{ formatCurrency(item.amount, 0) }}</span>
+                }
+              </div>
+              <div class="month" [class.minor]="(count - 1 - index) % 3 !== 0">
+                {{ shortMonth(item.month) }}
+                @if (showYear(item.month, index)) {
+                  <b>{{ item.month.slice(0, 4) }}</b>
+                }
+              </div>
+              <div class="tooltip" aria-hidden="true">
+                <strong>{{ formatCurrency(item.amount) }}</strong>
+                <span>{{ longMonth(item.month) }}{{ last ? ' (en curs)' : '' }}</span>
+                <span>
+                  {{ item.transactionCount }}
+                  {{ item.transactionCount === 1 ? 'moviment' : 'moviments' }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+        @if (average()) {
+          <div class="average" [style.bottom.%]="percentage(average())"></div>
+        }
+      </div>
+    </div>
+    @if (average()) {
+      <p class="average-key"><i></i> Mitjana mensual: {{ formatCurrency(average()) }}</p>
+    }
+
+    <details>
+      <summary>Veure els imports en una taula</summary>
+      <table>
+        <thead>
+          <tr><th>Mes</th><th>Moviments</th><th>Import</th></tr>
+        </thead>
+        <tbody>
+          @for (item of data(); track item.month) {
+            <tr>
+              <td>{{ longMonth(item.month) }}{{ $last ? ' (en curs)' : '' }}</td>
+              <td>{{ item.transactionCount }}</td>
+              <td>{{ formatCurrency(item.amount) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  } @else if (loading()) {
+    <div class="empty">Carregant despeses...</div>
+  } @else {
+    <div class="empty">No hi ha despeses en aquest període per als filtres seleccionats.</div>
+  }
+</section>

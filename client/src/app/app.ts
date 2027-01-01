@@ -14,6 +14,7 @@ import {
   Subscription,
   switchMap,
 } from 'rxjs';
+import { ExpenseChartComponent } from './expense-chart.component';
 import { FinanceApiService } from './finance-api.service';
 import {
   BackupResult,
@@ -43,12 +44,12 @@ interface TransactionSuggestion {
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, ExpenseChartComponent, FormsModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App implements OnInit, OnDestroy {
-  protected activeSection: 'consultation' | 'entry' | 'budgets' | 'fixed-expenses' | 'weekly-forecast' | 'savings' = 'consultation';
+  protected activeSection: 'consultation' | 'entry' | 'budgets' | 'fixed-expenses' | 'weekly-forecast' | 'savings' | 'charts' = 'consultation';
   protected readonly summary = signal<FinanceSummary | null>(null);
   protected readonly transactions = signal<FinanceTransaction[]>([]);
   protected readonly tagGroups = signal<TagGroup[]>([]);
@@ -441,7 +442,7 @@ export class App implements OnInit, OnDestroy {
     this.refreshFinancialData();
   }
 
-  protected showSection(section: 'consultation' | 'entry' | 'budgets' | 'fixed-expenses' | 'weekly-forecast' | 'savings'): void {
+  protected showSection(section: 'consultation' | 'entry' | 'budgets' | 'fixed-expenses' | 'weekly-forecast' | 'savings' | 'charts'): void {
     this.activeSection = section;
     if (section === 'budgets') {
       this.loadBudgets();

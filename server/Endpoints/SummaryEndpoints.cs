@@ -95,6 +95,49 @@ public static class SummaryEndpoints
                 tagTotals));
         });
 
+        app.MapGet("/api/summary/monthly-expenses", async (
+            int? months,
+            int[]? tagIds,
+            FinanceDbContext db) =>
+        {
+            var monthCount = months ?? 12;
+            if (monthCount is < 1 or > 60)
+            {
+                return Results.BadRequest("El nombre de mesos ha de ser entre 1 i 60.");
+            }
+
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var currentMonth = new DateOnly(today.Year, today.Month, 1);
+            var from = currentMonth.AddMonths(1 - monthCount);
+            var to = currentMonth.AddMonths(1).AddDays(-1);
+            var query = db.Transactions
+                .AsNoTracking()
+                .Where(item => item.Type == TransactionType.Expense
+                    && item.Date >= from
+                    && item.Date <= to);
+
+            foreach (var tagId in (tagIds ?? []).Distinct())
+            {
+                query = query.Where(item =>
+                    item.TransactionTags.Any(link => link.TagId == tagId));
+            }
+
+            // SQLite no pot sumar decimals: l'agregació es fa en memòria.
+            var expenses = await query
+                .Select(item => new { item.Date, item.Amount })
+                .ToListAsync();
+            var expensesByMonth = expenses
+                .ToLookup(item => new DateOnly(item.Date.Year, item.Date.Month, 1));
+
+            return Results.Ok(Enumerable.Range(0, monthCount)
+                .Select(offset => from.AddMonths(offset))
+                .Select(month => new MonthlyExpenseDto(
+                    month,
+                    expensesByMonth[month].Sum(item => item.Amount),
+                    expensesByMonth[month].Count()))
+                .ToArray());
+        });
+
         return app;
     }
 
