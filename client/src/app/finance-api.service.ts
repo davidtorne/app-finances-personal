@@ -14,7 +14,7 @@ import {
   FinanceSummary,
   FinanceTransaction,
   FixedExpense,
-  MonthlyExpense,
+  MonthlyTotal,
   MonthlyFixedExpense,
   SaveFixedExpenseForecastWeek,
   SaveTagSavingsLink,
@@ -23,6 +23,7 @@ import {
   SummaryPeriod,
   TagGroup,
   WeeklyForecast,
+  TransactionType,
 } from './finance.models';
 
 @Injectable({ providedIn: 'root' })
@@ -86,14 +87,14 @@ export class FinanceApiService {
     });
   }
 
-  getMonthlyExpenses(months: number, tagIds: number[] = []) {
-    let params = new HttpParams().set('months', months);
+  getMonthlyTotals(type: TransactionType, months: number, tagIds: number[] = []) {
+    let params = new HttpParams().set('type', type).set('months', months);
     tagIds.forEach((tagId) => {
       params = params.append('tagIds', String(tagId));
     });
 
-    return this.http.get<MonthlyExpense[]>(
-      `${this.baseUrl}/summary/monthly-expenses`,
+    return this.http.get<MonthlyTotal[]>(
+      `${this.baseUrl}/summary/monthly-totals`,
       { params },
     );
   }

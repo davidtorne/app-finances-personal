@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ExpenseChartComponent } from './expense-chart.component';
 
 describe('ExpenseChartComponent', () => {
-  const url = '/api/summary/monthly-expenses';
+  const url = '/api/summary/monthly-totals';
   const month = (value: string, amount: number) => ({ month: value, amount, transactionCount: 1 });
 
   function setup() {
@@ -81,5 +81,40 @@ describe('ExpenseChartComponent', () => {
     row().click();
     fixture.detectChanges();
     expect(detail()).toBeNull();
+  });
+
+  it('switches the chart and the month detail to income', () => {
+    const { fixture, component, http } = setup();
+    const expenses = http.expectOne((request) => request.url === url);
+    expect(expenses.request.params.get('type')).toBe('expense');
+    expenses.flush([month('2026-11-01', 50), month('2026-12-01', 10)]);
+    fixture.detectChanges();
+
+    const button = [...fixture.nativeElement.querySelectorAll('.segmented button')].find(
+      (item: any) => item.textContent.trim() === 'Ingressos',
+    ) as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+
+    const income = http.expectOne((request) => request.url === url);
+    expect(income.request.params.get('type')).toBe('income');
+    income.flush([month('2026-11-01', 2000), month('2026-12-01', 1000)]);
+    fixture.detectChanges();
+
+    expect(component.total()).toBe(3000);
+    expect(fixture.nativeElement.querySelector('h2').textContent).toBe('Tots els ingressos');
+
+    fixture.nativeElement.querySelector('.month-row').click();
+    fixture.detectChanges();
+    const movement = { amount: 100, date: '2026-11-05', tags: [] };
+    http.expectOne((item) => item.url === '/api/transactions/').flush([
+      { ...movement, id: 1, type: 'expense', description: 'Supermercat' },
+      { ...movement, id: 2, type: 'income', description: 'Nòmina' },
+    ]);
+    fixture.detectChanges();
+
+    const detail = fixture.nativeElement.querySelector('.month-detail');
+    expect(detail.textContent).toContain('Nòmina');
+    expect(detail.textContent).not.toContain('Supermercat');
   });
 });

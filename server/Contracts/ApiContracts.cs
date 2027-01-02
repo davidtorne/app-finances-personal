@@ -57,7 +57,7 @@ public sealed record SummaryDto(
     decimal Balance,
     IReadOnlyCollection<TagTotalDto> TagTotals);
 
-public sealed record MonthlyExpenseDto(
+public sealed record MonthlyTotalDto(
     DateOnly Month,
     decimal Amount,
     int TransactionCount);

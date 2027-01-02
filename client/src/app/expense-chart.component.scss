@@ -127,6 +127,15 @@
   background: var(--blue-active);
 }
 
+.income .bar {
+  background: var(--green);
+}
+
+.income .column:hover .bar,
+.income .column:focus-visible .bar {
+  background: var(--green-dark);
+}
+
 .value {
   position: absolute;
   bottom: calc(100% + 5px);

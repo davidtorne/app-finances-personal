@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FinanceApiService } from './finance-api.service';
-import { FinanceTransaction, MonthlyExpense, Tag, TagGroup } from './finance.models';
+import { FinanceTransaction, MonthlyTotal, Tag, TagGroup, TransactionType } from './finance.models';
 
 @Component({
   selector: 'app-expense-chart',
@@ -12,13 +12,21 @@ import { FinanceTransaction, MonthlyExpense, Tag, TagGroup } from './finance.mod
 export class ExpenseChartComponent {
   readonly tagGroups = input<TagGroup[]>([]);
 
+  protected readonly typeOptions: { value: TransactionType; label: string }[] = [
+    { value: 'expense', label: 'Despeses' },
+    { value: 'income', label: 'Ingressos' },
+  ];
+  protected readonly transactionType = signal<TransactionType>('expense');
+  protected readonly isIncome = computed(() => this.transactionType() === 'income');
+  protected readonly noun = computed(() => (this.isIncome() ? 'ingressos' : 'despeses'));
+
   protected readonly monthOptions = [6, 12, 24];
   protected readonly months = signal(12);
   protected readonly typeId = signal(0);
   protected readonly subtypeId = signal(0);
   protected readonly providerId = signal(0);
 
-  protected readonly data = signal<MonthlyExpense[]>([]);
+  protected readonly data = signal<MonthlyTotal[]>([]);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
 
@@ -40,7 +48,10 @@ export class ExpenseChartComponent {
       this.subtypeTags().find((tag) => tag.id === this.subtypeId())?.name,
       this.providerTags().find((tag) => tag.id === this.providerId())?.name,
     ].filter(Boolean);
-    return names.length ? names.join(' · ') : 'Totes les despeses';
+    if (names.length) {
+      return names.join(' · ');
+    }
+    return this.isIncome() ? 'Tots els ingressos' : 'Totes les despeses';
   });
 
   protected readonly total = computed(() =>
@@ -56,7 +67,7 @@ export class ExpenseChartComponent {
   });
 
   protected readonly highest = computed(() =>
-    this.data().reduce<MonthlyExpense | null>(
+    this.data().reduce<MonthlyTotal | null>(
       (max, item) => (item.amount > (max?.amount ?? 0) ? item : max),
       null,
     ),
@@ -80,12 +91,13 @@ export class ExpenseChartComponent {
 
   constructor() {
     effect((onCleanup) => {
+      const type = this.transactionType();
       const tagIds = this.tagIds();
       const months = this.months();
 
       this.loading.set(true);
       this.failed.set(false);
-      const subscription = this.api.getMonthlyExpenses(months, tagIds).subscribe({
+      const subscription = this.api.getMonthlyTotals(type, months, tagIds).subscribe({
         next: (data) => {
           this.data.set(data);
           this.loading.set(false);
@@ -100,6 +112,7 @@ export class ExpenseChartComponent {
     });
 
     effect((onCleanup) => {
+      const type = this.transactionType();
       const month = this.expandedMonth();
       const tagIds = this.tagIds();
 
@@ -113,7 +126,7 @@ export class ExpenseChartComponent {
         .getTransactions(month, this.lastDayOfMonth(month), tagIds)
         .subscribe({
           next: (items) =>
-            this.transactions.set(items.filter((item) => item.type === 'expense')),
+            this.transactions.set(items.filter((item) => item.type === type)),
           error: () => this.transactionsFailed.set(true),
         });
       onCleanup(() => subscription.unsubscribe());

@@ -35,7 +35,7 @@ La primera versió permet:
 - Consultar totals per setmana, mes o any.
 - Veure totals per tag sense alterar el total general.
 - Eliminar moviments.
-- Veure gràfics de barres de les despeses dels últims 6, 12 o 24 mesos,
+- Veure gràfics de barres de les despeses o dels ingressos dels últims 6, 12 o 24 mesos,
   filtrades per tipus, subtipus i proveïdor.
 
 ## Importar un Excel

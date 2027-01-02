@@ -1,4 +1,16 @@
 <section class="panel filters" aria-label="Filtres del gràfic">
+  <div class="segmented" role="group" aria-label="Moviments">
+    @for (option of typeOptions; track option.value) {
+      <button
+        type="button"
+        [class.active]="transactionType() === option.value"
+        [attr.aria-pressed]="transactionType() === option.value"
+        (click)="transactionType.set(option.value)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
   <div class="segmented" role="group" aria-label="Període">
     @for (option of monthOptions; track option) {
       <button
@@ -44,11 +56,11 @@
 </section>
 
 <section class="panel" [class.loading]="loading()" [attr.aria-busy]="loading()">
-  <p class="eyebrow">Despesa mensual</p>
+  <p class="eyebrow">{{ isIncome() ? 'Ingrés mensual' : 'Despesa mensual' }}</p>
   <h2>{{ selectionLabel() }}</h2>
 
   @if (failed()) {
-    <div class="empty" role="alert">No s’ha pogut carregar l’històric de despeses.</div>
+    <div class="empty" role="alert">No s’ha pogut carregar l’històric {{ isIncome() ? 'd’ingressos' : 'de despeses' }}.</div>
   } @else if (highest(); as highestMonth) {
     <dl class="stats">
       <div>
@@ -68,7 +80,7 @@
       </div>
     </dl>
 
-    <div class="chart" [class.dense]="data().length > 12">
+    <div class="chart" [class.income]="isIncome()" [class.dense]="data().length > 12">
       <div class="plot">
         @for (tick of ticks(); track tick) {
           <div class="tick" [style.bottom.%]="percentage(tick)">
@@ -165,8 +177,8 @@
       </table>
     </details>
   } @else if (loading()) {
-    <div class="empty">Carregant despeses...</div>
+    <div class="empty">Carregant {{ noun() }}...</div>
   } @else {
-    <div class="empty">No hi ha despeses en aquest període per als filtres seleccionats.</div>
+    <div class="empty">No hi ha {{ noun() }} en aquest període per als filtres seleccionats.</div>
   }
 </section>

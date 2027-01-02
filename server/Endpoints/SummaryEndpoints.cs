@@ -95,11 +95,17 @@ public static class SummaryEndpoints
                 tagTotals));
         });
 
-        app.MapGet("/api/summary/monthly-expenses", async (
+        app.MapGet("/api/summary/monthly-totals", async (
+            string? type,
             int? months,
             int[]? tagIds,
             FinanceDbContext db) =>
         {
+            if (!Enum.TryParse<TransactionType>(type ?? "expense", true, out var transactionType))
+            {
+                return Results.BadRequest("El tipus ha de ser 'income' o 'expense'.");
+            }
+
             var monthCount = months ?? 12;
             if (monthCount is < 1 or > 60)
             {
@@ -112,7 +118,7 @@ public static class SummaryEndpoints
             var to = currentMonth.AddMonths(1).AddDays(-1);
             var query = db.Transactions
                 .AsNoTracking()
-                .Where(item => item.Type == TransactionType.Expense
+                .Where(item => item.Type == transactionType
                     && item.Date >= from
                     && item.Date <= to);
 
@@ -123,18 +129,18 @@ public static class SummaryEndpoints
             }
 
             // SQLite no pot sumar decimals: l'agregació es fa en memòria.
-            var expenses = await query
+            var transactions = await query
                 .Select(item => new { item.Date, item.Amount })
                 .ToListAsync();
-            var expensesByMonth = expenses
+            var transactionsByMonth = transactions
                 .ToLookup(item => new DateOnly(item.Date.Year, item.Date.Month, 1));
 
             return Results.Ok(Enumerable.Range(0, monthCount)
                 .Select(offset => from.AddMonths(offset))
-                .Select(month => new MonthlyExpenseDto(
+                .Select(month => new MonthlyTotalDto(
                     month,
-                    expensesByMonth[month].Sum(item => item.Amount),
-                    expensesByMonth[month].Count()))
+                    transactionsByMonth[month].Sum(item => item.Amount),
+                    transactionsByMonth[month].Count()))
                 .ToArray());
         });
 
